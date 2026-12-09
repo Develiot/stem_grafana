@@ -35,6 +35,8 @@ STEM is a modified version of [Grafana](https://github.com/grafana/grafana) (Gra
   change is marked `STEM security backport` in the source.
 - 2026-11-09, `stem-v0.5.0`: Enlayer rebrand: logo, interface colours (light and dark), footer. See
   [REBRAND.md](REBRAND.md).
+- 2026-12-09, `stem-v0.5.1`: security patch: Go 1.26.12, two Grafana fixes backported (CVE-2026-88960,
+  CVE-2026-82014), updated browser libraries, rebuilt image. See [HARDENING.md](HARDENING.md).
 
 The Enlayer name and logos are trademarks of Enlayer and are not licensed under the AGPL. Grafana is a trademark of
 Grafana Labs.

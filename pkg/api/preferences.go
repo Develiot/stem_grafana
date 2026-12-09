@@ -28,12 +28,15 @@ func (hs *HTTPServer) SetHomeDashboard(c *contextmodel.ReqContext) response.Resp
 	}
 	cmd.UserID = c.UserID
 	cmd.OrgID = c.OrgID
+	// STEM security backport (CVE-2026-82014, upstream 9689e9f44d9): this endpoint sets the signed-in user's own
+	// preference. TeamID was bound from the request body, which let any user set a team's home dashboard.
+	cmd.TeamID = 0
 
 	// the default value of HomeDashboardID is taken from input, when HomeDashboardID is set also,
 	// UID is used in preference to identify dashboard
 	dashboardID := cmd.HomeDashboardID
 	if cmd.HomeDashboardUID != nil {
-		query := dashboards.GetDashboardQuery{UID: *cmd.HomeDashboardUID}
+		query := dashboards.GetDashboardQuery{UID: *cmd.HomeDashboardUID, OrgID: cmd.OrgID}
 		if query.UID == "" {
 			dashboardID = 0 // clear the value
 		} else {

@@ -5,7 +5,7 @@
 # JS_IMAGE is only used to build the frontend and stays on Node 18, which this Grafana version is built with.
 ARG BASE_IMAGE=alpine:3.24
 ARG JS_IMAGE=node:18-alpine
-ARG GO_IMAGE=golang:1.26.10-alpine
+ARG GO_IMAGE=golang:1.26.12-alpine
 
 ARG GO_SRC=go-builder
 ARG JS_SRC=js-builder

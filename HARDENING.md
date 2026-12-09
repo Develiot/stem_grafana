@@ -66,3 +66,15 @@ Deliberately left:
 - `angular` 1.8.3: no fixed version exists; it is needed by STEM's HTML, SVG and Worldmap panels.
 - `lodash`, `js-cookie`: the issues need attacker-controlled template imports / object keys, which STEM does not pass.
 - Build-only tools (webpack, storybook, cypress, ...): not shipped to browsers.
+
+## stem-v0.5.1 (2026-12-09)
+
+Monthly security patch on top of stem-v0.5.0. No interface or behaviour changes.
+
+| Change                                                                                                            | Why                                                                                                                                                                                                                                 |
+| ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Go 1.26.10 -> 1.26.12 (`go.mod` toolchain, Dockerfile `golang:1.26.12-alpine`)                                    | GO-2026-6859: HTTP/1 server crash in net/http's MaxBytesReader, which STEM's request-size limits use                                                                                                                                |
+| CVE-2026-88960 (5.9): `pkg/api/login.go`, upstream 1f855f700a2                                                    | The login page decrypted any ciphertext from the secrets service handed to it in the `login_error` cookie (a decryption oracle, before sign-in). The cookie is now signed with an HMAC instead of encrypted. Regression test added. |
+| CVE-2026-82014 (4.3): `pkg/api/preferences.go`, upstream 9689e9f44d9                                              | `set-home-dash` took the team from the request body, so any signed-in user could set a team's home dashboard. It now always saves the user's own preference, and looks dashboards up in the user's org. Regression test added.      |
+| `js-yaml` 3.14.1 -> 3.15.3, `prismjs` 1.27.0/1.29.0 -> 1.30.0, `semver` 7.x -> 7.8.6, `@babel/runtime` -> 7.29.17 | Advisories in libraries that ship to the browser; all within their current major version                                                                                                                                            |
+| Image rebuilt                                                                                                     | Current Alpine 3.24 packages (BusyBox, OpenSSL fixes)                                                                                                                                                                               |

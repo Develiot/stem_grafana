@@ -116,8 +116,7 @@ func TestLoginErrorCookieAPIEndpoint(t *testing.T) {
 	setting.OAuthAutoLogin = true
 
 	oauthError := errors.New("User not a member of one of the required organizations")
-	encryptedError, err := hs.SecretsService.Encrypt(context.Background(), []byte(oauthError.Error()), secrets.WithoutScope())
-	require.NoError(t, err)
+	signedError := hex.EncodeToString(append(hs.signedCookieMAC(loginErrorCookieName, oauthError.Error()), oauthError.Error()...))
 	expCookiePath := "/"
 	if len(setting.AppSubUrl) > 0 {
 		expCookiePath = setting.AppSubUrl
@@ -125,7 +124,7 @@ func TestLoginErrorCookieAPIEndpoint(t *testing.T) {
 	cookie := http.Cookie{
 		Name:     loginErrorCookieName,
 		MaxAge:   60,
-		Value:    hex.EncodeToString(encryptedError),
+		Value:    signedError,
 		HttpOnly: true,
 		Path:     expCookiePath,
 		Secure:   hs.Cfg.CookieSecure,
@@ -138,6 +137,39 @@ func TestLoginErrorCookieAPIEndpoint(t *testing.T) {
 	responseString, err := getBody(sc.resp)
 	require.NoError(t, err)
 	assert.True(t, strings.Contains(responseString, oauthError.Error()))
+}
+
+// STEM: regression test for the CVE-2026-88960 backport. The login page used to decrypt any ciphertext from the
+// secrets service that was handed to it in the login_error cookie.
+func TestLoginErrorCookieIsNotADecryptionOracle(t *testing.T) {
+	fakeSetIndexViewData(t)
+	fakeViewIndex(t)
+	sc := setupScenarioContext(t, "/login")
+	cfg := setting.NewCfg()
+	secretsService := secretsManager.SetupTestService(t, fakes.NewFakeSecretsStore())
+	hs := &HTTPServer{
+		Cfg:              cfg,
+		SettingsProvider: &setting.OSSImpl{Cfg: cfg},
+		License:          &licensing.OSSLicensingService{},
+		SocialService:    &mockSocialService{},
+		SecretsService:   secretsService,
+	}
+	sc.defaultHandler = routing.Wrap(func(c *contextmodel.ReqContext) response.Response {
+		hs.LoginView(c)
+		return response.Empty(http.StatusOK)
+	})
+	setting.OAuthAutoLogin = true
+
+	storedSecret := "datasource-password-that-must-stay-secret"
+	encrypted, err := hs.SecretsService.Encrypt(context.Background(), []byte(storedSecret), secrets.WithoutScope())
+	require.NoError(t, err)
+	cookie := http.Cookie{Name: loginErrorCookieName, MaxAge: 60, Value: hex.EncodeToString(encrypted), HttpOnly: true, Path: "/"}
+	sc.m.Get(sc.url, sc.defaultHandler)
+	sc.fakeReqNoAssertionsWithCookie("GET", sc.url, cookie).exec()
+
+	responseString, err := getBody(sc.resp)
+	require.NoError(t, err)
+	assert.False(t, strings.Contains(responseString, storedSecret), "the login page must not decrypt arbitrary ciphertexts")
 }
 
 func TestLoginViewRedirect(t *testing.T) {
